@@ -1263,7 +1263,10 @@ fn contains_unsafe_material(value: &str) -> bool {
 }
 
 fn is_blake3_hex(value: &str) -> bool {
-    value.len() == BLAKE3_HEX_CHARS && value.as_bytes().iter().all(u8::is_ascii_hexdigit)
+    value.len() == BLAKE3_HEX_CHARS
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Returns the domain-separated exact identity of one validated tool request.
@@ -1887,5 +1890,12 @@ mod tests {
             approval_posture: animus_adapters::tool::ApprovalPosture::PreApproved.as_str(),
         })
         .expect("valid tool request")
+    }
+
+    #[test]
+    fn is_blake3_hex_rejects_uppercase_digests() {
+        assert!(is_blake3_hex(&"a".repeat(BLAKE3_HEX_CHARS)));
+        assert!(!is_blake3_hex(&"A".repeat(BLAKE3_HEX_CHARS)));
+        assert!(!is_blake3_hex(&"C".repeat(BLAKE3_HEX_CHARS)));
     }
 }

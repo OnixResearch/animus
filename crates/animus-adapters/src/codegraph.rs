@@ -656,7 +656,10 @@ fn safe_relative_path(value: &str) -> bool {
 }
 
 fn valid_identity(value: &str) -> bool {
-    value.len() == BLAKE3_HEX_LENGTH && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+    value.len() == BLAKE3_HEX_LENGTH
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn blake3_hex(bytes: &[u8]) -> alloc::string::String {
@@ -839,5 +842,12 @@ mod tests {
             ),
             Err(CodeGraphError::AmbiguousRename)
         );
+    }
+
+    #[test]
+    fn valid_identity_rejects_uppercase_blake3_hex() {
+        assert!(valid_identity(&"a".repeat(BLAKE3_HEX_LENGTH)));
+        assert!(!valid_identity(&"A".repeat(BLAKE3_HEX_LENGTH)));
+        assert!(!valid_identity(&"C".repeat(BLAKE3_HEX_LENGTH)));
     }
 }
